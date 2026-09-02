@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "foundrs-club",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  },
+  "routes": [
+    { "pattern": "foundrs.club", "custom_domain": true },
+    { "pattern": "www.foundrs.club", "custom_domain": true }
+  ]
+}

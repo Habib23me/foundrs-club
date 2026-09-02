@@ -1,0 +1,19 @@
+{
+  "name": "foundrs-club",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "deploy": "npm run package:extension && npm run build && wrangler deploy",
+    "package:extension": "sh scripts/package-extension.sh"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^12.6.10",
+    "astro": "^5.13.5"
+  },
+  "devDependencies": {
+    "wrangler": "^4.33.1"
+  }
+}
