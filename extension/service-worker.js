@@ -1,6 +1,11 @@
 const WEB_BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs=1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
 const SPACE_QUERY_ID = 'Bh0L6azTQoMs9rJKeCF4wQ';
 const DISCOVERY_QUERY = 'filter:spaces lang:en';
+const RESOLVE_CACHE_MS = 2 * 60 * 1000;
+const DISCOVERY_COOLDOWN_MS = 30 * 1000;
+const NON_ENGLISH_SCRIPT = /[\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Devanagari}]/u;
+let rateLimitedUntil = 0;
+let lastDiscoveryAt = 0;
 const FEATURES = {
   spaces_2022_h2_clipping: true,
   spaces_2022_h2_spaces_communities: true,
@@ -57,6 +62,14 @@ const headers = async () => {
 };
 
 const resolveSpace = async (id) => {
+  const now = Date.now();
+  const { resolvedCache = {} } = await chrome.storage.local.get('resolvedCache');
+  const cached = resolvedCache[id];
+  if (cached?.space?.hls && now - cached.resolvedAt < RESOLVE_CACHE_MS) return cached.space;
+  if (now < rateLimitedUntil) {
+    const seconds = Math.ceil((rateLimitedUntil - now) / 1000);
+    throw new Error(`X is cooling down — try again in ${seconds}s`);
+  }
   const requestHeaders = await headers();
   const params = new URLSearchParams({
     variables: JSON.stringify({ id, isMetatagsQuery: false, withReplays: true, withListeners: true }),
@@ -76,6 +89,11 @@ const resolveSpace = async (id) => {
     `https://x.com/i/api/graphql/${SPACE_QUERY_ID}/AudioSpaceById?${params}`,
     { credentials: 'include', headers: requestHeaders }
   );
+  if (metadataResponse.status === 429) {
+    const retryAfter = Number(metadataResponse.headers.get('retry-after')) || 60;
+    rateLimitedUntil = Date.now() + retryAfter * 1000;
+    throw new Error(`X rate limit reached — cooling down for ${retryAfter}s`);
+  }
   if (!metadataResponse.ok) throw new Error(`X metadata resolver returned ${metadataResponse.status}`);
   if (!(metadataResponse.headers.get('content-type') || '').includes('json')) {
     throw new Error('X returned its webpage instead of Space metadata.');
@@ -87,16 +105,26 @@ const resolveSpace = async (id) => {
     `https://x.com/i/api/1.1/live_video_stream/status/${metadata.media_key}?client=web&use_syndication_guest_id=false&cookie_set_host=x.com`,
     { credentials: 'include', headers: requestHeaders }
   );
+  if (streamResponse.status === 429) {
+    const retryAfter = Number(streamResponse.headers.get('retry-after')) || 60;
+    rateLimitedUntil = Date.now() + retryAfter * 1000;
+    throw new Error(`X rate limit reached — cooling down for ${retryAfter}s`);
+  }
   if (!streamResponse.ok) throw new Error(`X stream resolver returned ${streamResponse.status}`);
   const stream = await streamResponse.json();
   const creator = metadata.creator_results?.result;
-  return {
+  const space = {
     id,
     title: metadata.title || 'Live on X',
     handle: creator?.legacy?.screen_name ? `@${creator.legacy.screen_name}` : '@unknown',
     listeners: metadata.total_live_listeners || 0,
     hls: stream?.source?.noRedirectPlaybackUrl || stream?.source?.location
   };
+  resolvedCache[id] = { space, resolvedAt: Date.now() };
+  const freshCache = Object.fromEntries(Object.entries(resolvedCache)
+    .filter(([, value]) => Date.now() - value.resolvedAt < RESOLVE_CACHE_MS));
+  await chrome.storage.local.set({ resolvedCache: freshCache });
+  return space;
 };
 
 const broadcastQueue = async () => {
@@ -113,10 +141,19 @@ const broadcastQueue = async () => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     if (message.type === 'COLLECTED_SPACES') {
+      const now = Date.now();
+      const { queue = [] } = await chrome.storage.local.get('queue');
       const englishSpaces = message.spaces
-        .filter((space) => !/[\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Devanagari}]/u.test(space.title))
-        .sort((a, b) => (b.builderScore || 0) - (a.builderScore || 0));
-      await chrome.storage.local.set({ queue: englishSpaces });
+        .filter((space) => !NON_ENGLISH_SCRIPT.test(space.title))
+        .map((space) => ({ ...space, lastSeen: now }));
+      const merged = new Map(queue
+        .filter((space) => !NON_ENGLISH_SCRIPT.test(space.title) && now - (space.lastSeen || now) < 10 * 60 * 1000)
+        .map((space) => [space.id, space]));
+      for (const space of englishSpaces) merged.set(space.id, space);
+      const rankedQueue = [...merged.values()]
+        .sort((a, b) => (b.builderScore || 0) - (a.builderScore || 0))
+        .slice(0, 100);
+      await chrome.storage.local.set({ queue: rankedQueue });
       await broadcastQueue();
       return { ok: true };
     }
@@ -125,10 +162,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return { queue };
     }
     if (message.type === 'DISCOVER') {
-      await chrome.tabs.create({
-        url: `https://x.com/search?q=${encodeURIComponent(DISCOVERY_QUERY)}&src=typed_query&f=live`,
-        active: false
-      });
+      const now = Date.now();
+      if (now - lastDiscoveryAt < DISCOVERY_COOLDOWN_MS) return { ok: true, throttled: true };
+      lastDiscoveryAt = now;
+      const discoveryUrl = `https://x.com/search?q=${encodeURIComponent(DISCOVERY_QUERY)}&src=typed_query&f=live`;
+      const searchTabs = await chrome.tabs.query({ url: 'https://x.com/search*' });
+      const existing = searchTabs.find((tab) => tab.url === discoveryUrl);
+      if (existing?.id) await chrome.tabs.reload(existing.id);
+      else await chrome.tabs.create({ url: discoveryUrl, active: false });
       return { ok: true };
     }
     if (message.type === 'RESOLVE') return { space: await resolveSpace(message.id) };

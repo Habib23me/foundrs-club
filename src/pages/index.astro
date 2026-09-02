@@ -61,7 +61,8 @@ const title = 'foundrs.club — live builder conversations';
 <script>
   let queue=[];
   const app=document.querySelector('#app'),player=document.querySelector('#player'),nextButton=document.querySelector('#next'),joinButton=document.querySelector('#join'),title=document.querySelector('#space-title'),host=document.querySelector('#host'),avatar=document.querySelector('#avatar'),message=document.querySelector('#message');
-  let index=-1,hls,bridgeReady=false,requestNumber=0;
+  let hls,bridgeReady=false,requestNumber=0;
+  const playedIds=new Set();
   const pending=new Map();
   const bridgeRequest=(type,payload={})=>new Promise((resolve,reject)=>{
     const requestId=String(++requestNumber);
@@ -73,8 +74,11 @@ const title = 'foundrs.club — live builder conversations';
     if(event.source!==window||event.data?.source!=='space-roulette-extension')return;
     bridgeReady=true;app.classList.remove('needs-bridge');
     if(event.data.type==='QUEUE_UPDATED'){
-      queue=event.data.response?.queue||[];
-      if(index<0){
+      const incoming=event.data.response?.queue||[];
+      const merged=new Map(queue.map(space=>[space.id,space]));
+      for(const space of incoming)merged.set(space.id,space);
+      queue=[...merged.values()].sort((a,b)=>(b.builderScore||0)-(a.builderScore||0));
+      if(!playedIds.size){
         message.textContent=queue.length?`${queue.length} live Spaces ready`:'Looking for live Spaces…';
         host.textContent=queue.length?'Live now on X':'Finding live hosts…';
       }
@@ -104,7 +108,14 @@ const title = 'foundrs.club — live builder conversations';
     try{
       if(!bridgeReady){message.textContent='Open this page in Chrome with the foundrs.club bridge';return}
       if(!queue.length){message.textContent='Refreshing live Spaces…';await bridgeRequest('DISCOVER');return}
-      index=(index+1)%queue.length;await play(queue[index]);
+      const item=queue.find(space=>!playedIds.has(space.id));
+      if(!item){
+        message.textContent='Looking for new live builder Spaces…';
+        await bridgeRequest('DISCOVER');
+        return;
+      }
+      playedIds.add(item.id);
+      await play(item);
     }catch(error){stop();message.textContent=error instanceof Error?error.message:'This Space ended — tap NEXT'}
     finally{nextButton.disabled=false}
   });
