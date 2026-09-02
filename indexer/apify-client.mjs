@@ -41,6 +41,7 @@ export async function fetchLiveBuilderSpaces() {
     enableSearch: false,
     enableSpaces: true,
     includeStreamUrl: true,
+    includeRaw: true,
     spaceUrls: ids.map((id) => `https://x.com/i/spaces/${id}`),
     maxItems: ids.length,
     maxRetries: 3
@@ -51,11 +52,19 @@ export async function fetchLiveBuilderSpaces() {
     const state = String(pick(row,['state','spaceState','status']) || '').toLowerCase();
     const hls = pick(row,['audioStreamUrl','streamUrl','hlsUrl','playbackUrl','noRedirectPlaybackUrl']);
     const username = pick(row,['hostUsername','creatorUsername','username','authorUsername']) || row.host?.username;
-    const builderScore = score(`${title} ${pick(row,['hostBio','creatorBio','bio','description']) || ''}`);
+    const raw = row.raw?.data || {};
+    const creator = raw.creator || {};
+    const builderScore = score(`${title} ${pick(row,['hostBio','creatorBio','bio','description']) || creator.description || ''}`);
     if (!id || !hls || (state && !['running','live'].includes(state)) || nonEnglish.test(title)) return [];
     return [{
       id:String(id), title, handle:username?`@${String(username).replace(/^@/,'')}`:'@unknown', hls:String(hls),
-      listeners:Number(pick(row,['participantCount','liveListeners','totalLiveListeners','listenerCount'])||0), builderScore, indexedAt:Date.now()
+      hostName: row.host?.displayName || creator.displayName || username || 'Unknown host',
+      avatar: creator.avatarUrl || raw.participants?.admins?.[0]?.avatarUrl || null,
+      listeners:Number(pick(row,['participantCount','liveListeners','totalLiveListeners','listenerCount']) || raw.totalLiveListeners || raw.participants?.total || 0),
+      speakers:Number((raw.participants?.admins?.length || 0) + (raw.participants?.speakers?.length || 0)),
+      startedAt:Number(raw.startedAt || row.startedAt || 0),
+      topics:(raw.topics || row.topics || []).map((topic) => typeof topic === 'string' ? topic : topic?.name).filter(Boolean).slice(0,3),
+      builderScore, indexedAt:Date.now()
     }];
   });
 }
