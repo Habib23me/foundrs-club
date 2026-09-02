@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "foundrs-space-indexer",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-02",
+  "triggers": { "crons": ["* * * * *"] },
+  "kv_namespaces": [
+    { "binding": "SPACES_INDEX", "id": "e05427332a4a4517abf8223d72a3a10a" }
+  ],
+  "d1_databases": [
+    { "binding": "STATE_DB", "database_name": "foundrs-analytics", "database_id": "f2839904-b009-4e67-b349-cdb1872b0b66" }
+  ]
+}

@@ -14,6 +14,13 @@
       "id": "e05427332a4a4517abf8223d72a3a10a"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "ANALYTICS_DB",
+      "database_name": "foundrs-analytics",
+      "database_id": "f2839904-b009-4e67-b349-cdb1872b0b66"
+    }
+  ],
   "routes": [
     { "pattern": "foundrs.club", "custom_domain": true },
     { "pattern": "www.foundrs.club", "custom_domain": true }

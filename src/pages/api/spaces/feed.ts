@@ -42,7 +42,7 @@ export const GET: APIRoute = async ({ locals }) => {
   } | null;
   const now = Date.now();
   const spaces = (stored?.spaces || []).filter((space) =>
-    validStream(space.hls) && now - space.indexedAt < 10 * 60 * 1000
+    validStream(space.hls) && now - space.indexedAt < 22 * 60 * 1000
   );
   return json({ spaces, updatedAt: stored?.updatedAt || null });
 };
@@ -70,7 +70,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   await env.SPACES_INDEX.put('live-feed', JSON.stringify({
     spaces,
     updatedAt: Date.now(),
-  }), { expirationTtl: 15 * 60 });
+  }), { expirationTtl: 30 * 60 });
 
   return json({ ok: true, count: spaces.length });
 };
