@@ -68,19 +68,27 @@ export async function discoverSpaces() {
   const page = browser.pages()[0] || await browser.newPage();
   await page.goto(DISCOVERY_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(5000);
-  if (/\/i\/flow\/login/.test(page.url()) || await page.locator('a[href="/login"]').count()) {
+  if (/\/(i\/flow\/login|i\/jf\/onboarding\/web)/.test(page.url()) || await page.getByText('Continue with phone', { exact: true }).count()) {
     throw new Error('Dedicated X profile is logged out; run npm run login.');
   }
-  const spaces = await page.locator('article').evaluateAll((articles) => articles.flatMap((article) => {
-    if (!/Listen live/i.test(article.innerText)) return [];
-    const link = article.querySelector('a[href*="/i/spaces/"]');
-    const id = link?.getAttribute('href')?.match(/\/i\/spaces\/([A-Za-z0-9]{1,20})/)?.[1];
-    if (!id) return [];
-    const handle = article.innerText.match(/@[A-Za-z0-9_]{1,15}/)?.[0] || '@unknown';
-    const label = article.getAttribute('aria-label') || article.innerText;
-    const title = label.match(/Join a Space,\s*(.*?),\s*Hosted by/i)?.[1] || `${handle.slice(1)}'s Space`;
-    return [{ id, handle, title, text: label }];
-  }));
+  const spaces = [];
+  for (let pass = 0; pass < 4; pass += 1) {
+    spaces.push(...await page.locator('article').evaluateAll((articles) => articles.flatMap((article) => {
+      const link = article.querySelector('a[href*="/i/spaces/"]');
+      const id = link?.getAttribute('href')?.match(/\/i\/spaces\/([A-Za-z0-9]{1,20})/)?.[1];
+      if (!id) return [];
+      const handle = article.innerText.match(/@[A-Za-z0-9_]{1,15}/)?.[0] || '@unknown';
+      const label = article.getAttribute('aria-label') || article.innerText;
+      const title = label.match(/Join a Space,\s*(.*?),\s*Hosted by/i)?.[1] || `${handle.slice(1)}'s Space`;
+      return [{ id, handle, title, text: label }];
+    })));
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 1.5));
+    await page.waitForTimeout(1200);
+  }
+  if (!spaces.length) {
+    const preview = (await page.locator('body').innerText()).slice(0, 1200).replace(/\s+/g, ' ');
+    console.warn(`X discovery rendered no Space links at ${page.url()}: ${preview}`);
+  }
   return [...new Map(spaces.map((space) => [space.id, space])).values()]
     .filter((space) => !NON_ENGLISH_SCRIPT.test(space.title))
     .map((space) => ({ ...space, builderScore: score(space.text) }))
