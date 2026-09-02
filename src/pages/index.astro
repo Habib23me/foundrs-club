@@ -26,8 +26,11 @@ const title = 'Space Roulette';
     #message{min-height:24px;color:rgba(255,255,255,.53);font-size:14px}
     .wave{height:30px;margin:24px auto 0;display:flex;justify-content:center;align-items:center;gap:4px;opacity:.25}.wave i{display:block;width:3px;height:7px;border-radius:4px;background:#fff}
     .playing .wave{opacity:.82}.playing .wave i{animation:wave .8s ease-in-out infinite alternate}.wave i:nth-child(2),.wave i:nth-child(6){animation-delay:-.5s}.wave i:nth-child(3),.wave i:nth-child(5){animation-delay:-.2s}.wave i:nth-child(4){animation-delay:-.65s}
-    footer{padding-top:16px}#next{width:100%;border:0;border-radius:24px;padding:20px 24px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#09090b;font-size:17px;font-weight:850;cursor:pointer;box-shadow:0 16px 50px rgba(0,0,0,.35);transition:transform .14s ease,opacity .14s ease}
-    #next:active{transform:scale(.975)}#next:disabled{opacity:.6;cursor:wait}#next svg{width:20px;height:20px}.hint{margin:13px 0 0;color:rgba(255,255,255,.35);text-align:center;font-size:11px}
+    footer{padding-top:16px}.actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+    .action{min-height:64px;border-radius:22px;padding:16px 18px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:850;text-decoration:none;cursor:pointer;transition:transform .14s ease,opacity .14s ease}
+    #join{border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.08);color:#fff;backdrop-filter:blur(18px)}
+    #next{border:0;background:#fff;color:#09090b;box-shadow:0 16px 50px rgba(0,0,0,.35)}
+    .action:active{transform:scale(.975)}#next:disabled,#join.disabled{opacity:.38;cursor:not-allowed;pointer-events:none}.action svg{width:19px;height:19px}.hint{margin:13px 0 0;color:rgba(255,255,255,.35);text-align:center;font-size:11px}
     #install{display:none;margin:12px auto 0;width:max-content;color:#fff;font-size:12px;font-weight:750;text-underline-offset:4px}.needs-bridge #install{display:block}audio{display:none}
     @keyframes breathe{50%{scale:1.07;opacity:.78}}@keyframes blink{50%{opacity:.35}}@keyframes wave{from{height:5px}to{height:25px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
@@ -44,7 +47,10 @@ const title = 'Space Roulette';
       <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div></section>
     <footer>
-      <button id="next" type="button"><span>NEXT SPACE</span><svg viewBox="0 0 24 24" fill="none"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="actions">
+        <a id="join" class="action disabled" aria-disabled="true" target="_blank" rel="noopener noreferrer"><span>JOIN SPACE</span><svg viewBox="0 0 24 24" fill="none"><path d="M14 5h5v5M19 5l-8 8M19 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <button id="next" class="action" type="button"><span>NEXT SPACE</span><svg viewBox="0 0 24 24" fill="none"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
       <p class="hint">NEXT instantly stops the current audio</p>
       <a id="install" href="/downloads/foundrs-club-extension.zip" download>Download the Chrome bridge</a>
     </footer>
@@ -54,7 +60,7 @@ const title = 'Space Roulette';
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
 <script>
   let queue=[];
-  const app=document.querySelector('#app'),player=document.querySelector('#player'),nextButton=document.querySelector('#next'),title=document.querySelector('#space-title'),host=document.querySelector('#host'),avatar=document.querySelector('#avatar'),message=document.querySelector('#message');
+  const app=document.querySelector('#app'),player=document.querySelector('#player'),nextButton=document.querySelector('#next'),joinButton=document.querySelector('#join'),title=document.querySelector('#space-title'),host=document.querySelector('#host'),avatar=document.querySelector('#avatar'),message=document.querySelector('#message');
   let index=-1,hls,bridgeReady=false,requestNumber=0;
   const pending=new Map();
   const bridgeRequest=(type,payload={})=>new Promise((resolve,reject)=>{
@@ -81,6 +87,7 @@ const title = 'Space Roulette';
   const stop=()=>{app.classList.remove('playing');player.pause();player.removeAttribute('src');player.load();if(hls){hls.destroy();hls=undefined}};
   const play=async item=>{
     stop();title.textContent=item.title||'Live on X';host.textContent=item.handle||'@unknown';avatar.textContent=(item.handle||'X').replace('@','').slice(0,1).toUpperCase();message.textContent='Joining…';
+    joinButton.href=`https://x.com/i/spaces/${item.id}`;joinButton.classList.remove('disabled');joinButton.setAttribute('aria-disabled','false');
     const result=await bridgeRequest('RESOLVE',{id:item.id});
     if(result?.error)throw new Error(result.error);
     const resolved=result?.space;
