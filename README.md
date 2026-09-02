@@ -1,6 +1,6 @@
-# Foundrs Club
+# foundrs.club
 
-Omegle-style discovery and playback for live public X Spaces.
+Omegle-style discovery and playback for English, builder-focused public X Spaces.
 
 ## Architecture
 

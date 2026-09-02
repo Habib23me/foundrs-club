@@ -1,5 +1,6 @@
 const WEB_BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs=1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
 const SPACE_QUERY_ID = 'Bh0L6azTQoMs9rJKeCF4wQ';
+const DISCOVERY_QUERY = 'filter:spaces lang:en';
 const FEATURES = {
   spaces_2022_h2_clipping: true,
   spaces_2022_h2_spaces_communities: true,
@@ -112,7 +113,10 @@ const broadcastQueue = async () => {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     if (message.type === 'COLLECTED_SPACES') {
-      await chrome.storage.local.set({ queue: message.spaces });
+      const englishSpaces = message.spaces
+        .filter((space) => !/[\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Devanagari}]/u.test(space.title))
+        .sort((a, b) => (b.builderScore || 0) - (a.builderScore || 0));
+      await chrome.storage.local.set({ queue: englishSpaces });
       await broadcastQueue();
       return { ok: true };
     }
@@ -122,7 +126,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
     if (message.type === 'DISCOVER') {
       await chrome.tabs.create({
-        url: 'https://x.com/search?q=filter%3Aspaces&src=typed_query&f=live',
+        url: `https://x.com/search?q=${encodeURIComponent(DISCOVERY_QUERY)}&src=typed_query&f=live`,
         active: false
       });
       return { ok: true };

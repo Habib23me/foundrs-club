@@ -1,4 +1,4 @@
-# Space Roulette Bridge
+# foundrs.club Bridge
 
 This development extension keeps X authentication inside Chrome. It discovers
 live Space IDs from X's live search and resolves the private web-client metadata

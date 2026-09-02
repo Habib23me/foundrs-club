@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ params, request }) => {
   const upstreamHeaders: Record<string, string> = {
       accept: '*/*',
       referer: 'https://x.com/',
-      'user-agent': 'Mozilla/5.0 (compatible; SpacesPlaybackSpike/0.1)',
+      'user-agent': 'Mozilla/5.0 (compatible; FoundrsClub/0.2)',
   };
   const range = request.headers.get('range');
   if (range) upstreamHeaders.range = range;

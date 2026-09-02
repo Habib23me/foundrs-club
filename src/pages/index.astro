@@ -1,5 +1,5 @@
 ---
-const title = 'Space Roulette';
+const title = 'foundrs.club — live builder conversations';
 ---
 <!doctype html>
 <html lang="en">
@@ -40,7 +40,7 @@ const title = 'Space Roulette';
 <main class="app" id="app">
   <div class="glow"></div><div class="orb"></div>
   <div class="shell">
-    <header><div class="brand">space roulette</div><div class="live"><span class="dot"></span>LIVE</div></header>
+    <header><div class="brand">foundrs.club</div><div class="live"><span class="dot"></span>LIVE</div></header>
     <section class="stage"><div class="content">
       <div class="avatar" id="avatar">S</div><div id="host">Finding live hosts…</div>
       <h1 id="space-title">Live conversations, one tap away.</h1><div id="message">Connecting to X</div>
@@ -102,7 +102,7 @@ const title = 'Space Roulette';
   nextButton.addEventListener('click',async()=>{
     nextButton.disabled=true;
     try{
-      if(!bridgeReady){message.textContent='Open this page in Chrome with the Space Roulette bridge';return}
+      if(!bridgeReady){message.textContent='Open this page in Chrome with the foundrs.club bridge';return}
       if(!queue.length){message.textContent='Refreshing live Spaces…';await bridgeRequest('DISCOVER');return}
       index=(index+1)%queue.length;await play(queue[index]);
     }catch(error){stop();message.textContent=error instanceof Error?error.message:'This Space ended — tap NEXT'}
