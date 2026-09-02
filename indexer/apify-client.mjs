@@ -6,6 +6,7 @@ const nonEnglish = /[\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Han}\p{Script
 const score = (text='') => signals.reduce((sum,[term,weight]) => sum + (text.toLowerCase().includes(term) ? weight : 0), 0);
 const spaceId = (value) => String(value||'').match(/(?:x\.com|twitter\.com)\/i\/spaces\/([A-Za-z0-9]{1,20})/)?.[1];
 const pick = (row, keys) => keys.map((key) => row?.[key]).find((value) => value !== undefined && value !== null);
+const profileImage = (value) => String(value || '').replace('_normal.', '_400x400.');
 
 async function runActor(input) {
   if (!token) throw new Error('APIFY_TOKEN is required.');
@@ -51,15 +52,16 @@ export async function fetchLiveBuilderSpaces() {
     const title = String(pick(row,['title','spaceTitle','name']) || 'Live on X');
     const state = String(pick(row,['state','spaceState','status']) || '').toLowerCase();
     const hls = pick(row,['audioStreamUrl','streamUrl','hlsUrl','playbackUrl','noRedirectPlaybackUrl']);
-    const username = pick(row,['hostUsername','creatorUsername','username','authorUsername']) || row.host?.username;
     const raw = row.raw?.data || {};
     const creator = raw.creator || {};
+    const admin = raw.participants?.admins?.[0] || {};
+    const username = pick(row,['hostUsername','creatorUsername','username','authorUsername']) || row.host?.username || creator.username || creator.screenName || admin.username || admin.screenName;
     const builderScore = score(`${title} ${pick(row,['hostBio','creatorBio','bio','description']) || creator.description || ''}`);
     if (!id || !hls || (state && !['running','live'].includes(state)) || nonEnglish.test(title)) return [];
     return [{
       id:String(id), title, handle:username?`@${String(username).replace(/^@/,'')}`:'@unknown', hls:String(hls),
-      hostName: row.host?.displayName || creator.displayName || username || 'Unknown host',
-      avatar: creator.avatarUrl || raw.participants?.admins?.[0]?.avatarUrl || null,
+      hostName: row.host?.displayName || creator.displayName || creator.name || admin.displayName || admin.name || username || 'Unknown host',
+      avatar: profileImage(pick(row,['hostAvatar','creatorAvatar','avatarUrl','profileImageUrl','profile_image_url_https']) || row.host?.avatarUrl || creator.avatarUrl || creator.profileImageUrl || creator.profile_image_url_https || admin.avatarUrl || admin.profileImageUrl || admin.profile_image_url_https) || null,
       listeners:Number(pick(row,['participantCount','liveListeners','totalLiveListeners','listenerCount']) || raw.totalLiveListeners || raw.participants?.total || 0),
       speakers:Number((raw.participants?.admins?.length || 0) + (raw.participants?.speakers?.length || 0)),
       startedAt:Number(raw.startedAt || row.startedAt || 0),
