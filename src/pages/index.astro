@@ -61,7 +61,7 @@ const title = 'foundrs.club — live builder conversations';
 <script>
   let queue=[];
   const app=document.querySelector('#app'),player=document.querySelector('#player'),nextButton=document.querySelector('#next'),joinButton=document.querySelector('#join'),title=document.querySelector('#space-title'),host=document.querySelector('#host'),avatar=document.querySelector('#avatar'),message=document.querySelector('#message');
-  let hls,bridgeReady=false,requestNumber=0;
+  let hls,bridgeReady=false,requestNumber=0,cooldownUntil=0,cooldownTimer;
   const playedIds=new Set();
   const pending=new Map();
   const bridgeRequest=(type,payload={})=>new Promise((resolve,reject)=>{
@@ -89,6 +89,16 @@ const title = 'foundrs.club — live builder conversations';
   });
   const relay=value=>'/api/spaces/hls/'+btoa(value).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const stop=()=>{app.classList.remove('playing');player.pause();player.removeAttribute('src');player.load();if(hls){hls.destroy();hls=undefined}};
+  const startCooldown=until=>{
+    cooldownUntil=until;clearInterval(cooldownTimer);nextButton.disabled=true;
+    const update=()=>{
+      const seconds=Math.max(0,Math.ceil((cooldownUntil-Date.now())/1000));
+      if(!seconds){clearInterval(cooldownTimer);nextButton.disabled=false;message.textContent='Ready — tap NEXT';return}
+      const minutes=Math.ceil(seconds/60);
+      message.textContent=`X resolver cooling down — ${minutes} min remaining`;
+    };
+    update();cooldownTimer=setInterval(update,1000);
+  };
   const play=async item=>{
     stop();title.textContent=item.title||'Live on X';host.textContent=item.handle||'@unknown';avatar.textContent=(item.handle||'X').replace('@','').slice(0,1).toUpperCase();message.textContent='Joining…';
     joinButton.href=`https://x.com/i/spaces/${item.id}`;joinButton.classList.remove('disabled');joinButton.setAttribute('aria-disabled','false');
@@ -104,11 +114,13 @@ const title = 'foundrs.club — live builder conversations';
     await player.play();app.classList.add('playing');message.textContent='Audio playing';
   };
   nextButton.addEventListener('click',async()=>{
+    if(Date.now()<cooldownUntil)return;
     nextButton.disabled=true;
+    let item;
     try{
       if(!bridgeReady){message.textContent='Open this page in Chrome with the foundrs.club bridge';return}
       if(!queue.length){message.textContent='Refreshing live Spaces…';await bridgeRequest('DISCOVER');return}
-      const item=queue.find(space=>!playedIds.has(space.id));
+      item=queue.find(space=>!playedIds.has(space.id));
       if(!item){
         message.textContent='Looking for new live builder Spaces…';
         await bridgeRequest('DISCOVER');
@@ -116,8 +128,12 @@ const title = 'foundrs.club — live builder conversations';
       }
       playedIds.add(item.id);
       await play(item);
-    }catch(error){stop();message.textContent=error instanceof Error?error.message:'This Space ended — tap NEXT'}
-    finally{nextButton.disabled=false}
+    }catch(error){
+      stop();const text=error instanceof Error?error.message:String(error);
+      if(text.startsWith('RATE_LIMIT:')){if(item)playedIds.delete(item.id);startCooldown(Number(text.split(':')[1]));}
+      else message.textContent=text||'This Space ended — tap NEXT';
+    }
+    finally{if(Date.now()>=cooldownUntil)nextButton.disabled=false}
   });
   setTimeout(()=>{if(!bridgeReady){app.classList.add('needs-bridge');message.textContent='Chrome bridge required for live X audio'}},1500);
   window.postMessage({source:'space-roulette-player',type:'DISCOVER',requestId:'boot'},location.origin);

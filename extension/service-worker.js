@@ -6,6 +6,21 @@ const DISCOVERY_COOLDOWN_MS = 30 * 1000;
 const NON_ENGLISH_SCRIPT = /[\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Devanagari}]/u;
 let rateLimitedUntil = 0;
 let lastDiscoveryAt = 0;
+const readRateLimit = async () => {
+  const stored = await chrome.storage.local.get('rateLimitedUntil');
+  rateLimitedUntil = Math.max(rateLimitedUntil, stored.rateLimitedUntil || 0);
+  return rateLimitedUntil;
+};
+const applyRateLimit = async (response) => {
+  const resetSeconds = Number(response.headers.get('x-rate-limit-reset'));
+  const retrySeconds = Number(response.headers.get('retry-after'));
+  const until = resetSeconds * 1000 > Date.now()
+    ? resetSeconds * 1000 + 2000
+    : Date.now() + (retrySeconds > 0 ? retrySeconds : 15 * 60) * 1000;
+  rateLimitedUntil = until;
+  await chrome.storage.local.set({ rateLimitedUntil: until });
+  throw new Error(`RATE_LIMIT:${until}`);
+};
 const FEATURES = {
   spaces_2022_h2_clipping: true,
   spaces_2022_h2_spaces_communities: true,
@@ -66,10 +81,8 @@ const resolveSpace = async (id) => {
   const { resolvedCache = {} } = await chrome.storage.local.get('resolvedCache');
   const cached = resolvedCache[id];
   if (cached?.space?.hls && now - cached.resolvedAt < RESOLVE_CACHE_MS) return cached.space;
-  if (now < rateLimitedUntil) {
-    const seconds = Math.ceil((rateLimitedUntil - now) / 1000);
-    throw new Error(`X is cooling down — try again in ${seconds}s`);
-  }
+  const activeRateLimit = await readRateLimit();
+  if (now < activeRateLimit) throw new Error(`RATE_LIMIT:${activeRateLimit}`);
   const requestHeaders = await headers();
   const params = new URLSearchParams({
     variables: JSON.stringify({ id, isMetatagsQuery: false, withReplays: true, withListeners: true }),
@@ -89,11 +102,7 @@ const resolveSpace = async (id) => {
     `https://x.com/i/api/graphql/${SPACE_QUERY_ID}/AudioSpaceById?${params}`,
     { credentials: 'include', headers: requestHeaders }
   );
-  if (metadataResponse.status === 429) {
-    const retryAfter = Number(metadataResponse.headers.get('retry-after')) || 60;
-    rateLimitedUntil = Date.now() + retryAfter * 1000;
-    throw new Error(`X rate limit reached — cooling down for ${retryAfter}s`);
-  }
+  if (metadataResponse.status === 429) await applyRateLimit(metadataResponse);
   if (!metadataResponse.ok) throw new Error(`X metadata resolver returned ${metadataResponse.status}`);
   if (!(metadataResponse.headers.get('content-type') || '').includes('json')) {
     throw new Error('X returned its webpage instead of Space metadata.');
@@ -105,11 +114,7 @@ const resolveSpace = async (id) => {
     `https://x.com/i/api/1.1/live_video_stream/status/${metadata.media_key}?client=web&use_syndication_guest_id=false&cookie_set_host=x.com`,
     { credentials: 'include', headers: requestHeaders }
   );
-  if (streamResponse.status === 429) {
-    const retryAfter = Number(streamResponse.headers.get('retry-after')) || 60;
-    rateLimitedUntil = Date.now() + retryAfter * 1000;
-    throw new Error(`X rate limit reached — cooling down for ${retryAfter}s`);
-  }
+  if (streamResponse.status === 429) await applyRateLimit(streamResponse);
   if (!streamResponse.ok) throw new Error(`X stream resolver returned ${streamResponse.status}`);
   const stream = await streamResponse.json();
   const creator = metadata.creator_results?.result;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "foundrs.club Bridge",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Discovers and resolves English builder-focused X Spaces for foundrs.club.",
   "permissions": ["cookies", "storage", "tabs"],
   "host_permissions": ["https://x.com/*", "https://api.x.com/*", "https://*.video.pscp.tv/*", "https://foundrs.club/*", "https://www.foundrs.club/*", "http://127.0.0.1:4321/*", "http://localhost:4321/*"],
