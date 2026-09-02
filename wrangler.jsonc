@@ -8,6 +8,12 @@
     "binding": "ASSETS",
     "directory": "./dist"
   },
+  "kv_namespaces": [
+    {
+      "binding": "SPACES_INDEX",
+      "id": "e05427332a4a4517abf8223d72a3a10a"
+    }
+  ],
   "routes": [
     { "pattern": "foundrs.club", "custom_domain": true },
     { "pattern": "www.foundrs.club", "custom_domain": true }

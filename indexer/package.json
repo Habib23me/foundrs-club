@@ -1,0 +1,12 @@
+{
+  "name": "foundrs-club-indexer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "node login.mjs",
+    "start": "node --env-file=.env daemon.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}
