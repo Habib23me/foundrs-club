@@ -67,8 +67,10 @@ export async function discoverSpaces() {
   const browser = await getContext();
   const page = browser.pages()[0] || await browser.newPage();
   await page.goto(DISCOVERY_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForSelector('a[href*="/i/spaces/"]', { timeout: 30000 });
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(5000);
+  if (/\/i\/flow\/login/.test(page.url()) || await page.locator('a[href="/login"]').count()) {
+    throw new Error('Dedicated X profile is logged out; run npm run login.');
+  }
   const spaces = await page.locator('article').evaluateAll((articles) => articles.flatMap((article) => {
     if (!/Listen live/i.test(article.innerText)) return [];
     const link = article.querySelector('a[href*="/i/spaces/"]');

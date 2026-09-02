@@ -6,6 +6,7 @@ module.exports = {
     interpreter: 'node',
     interpreter_args: '--env-file=.env',
     instances: 1,
+    exec_mode: 'fork',
     autorestart: true,
     restart_delay: 15000,
     max_memory_restart: '700M',
