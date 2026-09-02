@@ -4,8 +4,8 @@ Omegle-style discovery and playback for English, builder-focused public X Spaces
 
 ## Architecture
 
-- A Mac mini indexer uses one dedicated X web session to discover English,
-  builder-focused Spaces once per minute and resolves each Space once.
+- A Mac mini indexer uses Apify to discover English, builder-focused Spaces
+  and resolve their public audio streams without an X login.
 - Cloudflare KV stores the shared live feed, so visitors do not need X login or
   the Chrome extension.
 - The website owns the player and NEXT lifecycle.
@@ -25,12 +25,11 @@ npm run dev
 cd indexer
 npm install
 cp .env.example .env
-npm run login   # one-time dedicated X sign-in
 npm start
 ```
 
 For continuous operation on the Mac mini, run
-`pm2 start ecosystem.config.cjs` from `indexer/` after the one-time sign-in.
+`pm2 start ecosystem.config.cjs` from `indexer/` after adding the Apify token.
 
 ## Legacy extension fallback
 
