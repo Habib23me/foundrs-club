@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 
 export const prerender = false;
-const allowed = new Set(['page_view', 'play', 'next', 'join']);
+const allowed = new Set(['page_view', 'play', 'next', 'join', 'share']);
 
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
