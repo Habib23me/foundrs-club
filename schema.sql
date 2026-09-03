@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS interactions (
   event_type TEXT NOT NULL,
   space_id TEXT,
   session_id TEXT,
+  visitor_id TEXT,
   device TEXT NOT NULL DEFAULT 'unknown',
   country TEXT,
   referrer_host TEXT
@@ -12,6 +13,7 @@ CREATE TABLE IF NOT EXISTS interactions (
 CREATE INDEX IF NOT EXISTS interactions_time ON interactions(occurred_at);
 CREATE INDEX IF NOT EXISTS interactions_event ON interactions(event_type, occurred_at);
 CREATE INDEX IF NOT EXISTS interactions_space ON interactions(space_id, occurred_at);
+CREATE INDEX IF NOT EXISTS interactions_visitor ON interactions(visitor_id, occurred_at);
 
 CREATE TABLE IF NOT EXISTS indexer_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),

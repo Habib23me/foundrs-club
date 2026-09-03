@@ -15,8 +15,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const device = /Mobile|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'desktop';
     let referrer = '';
     try { referrer = new URL(request.headers.get('referer') || '').hostname; } catch {}
-    await db.prepare('INSERT INTO interactions (event_type, space_id, session_id, device, country, referrer_host) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(event, String(body.spaceId || '').slice(0, 32) || null, String(body.sessionId || '').slice(0, 64) || null, device, request.headers.get('cf-ipcountry'), referrer || null)
+    await db.prepare('INSERT INTO interactions (event_type, space_id, session_id, visitor_id, device, country, referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(event, String(body.spaceId || '').slice(0, 32) || null, String(body.sessionId || '').slice(0, 64) || null, String(body.visitorId || '').slice(0, 64) || null, device, request.headers.get('cf-ipcountry'), referrer || null)
       .run();
     return new Response(null, { status: 204 });
   } catch {
