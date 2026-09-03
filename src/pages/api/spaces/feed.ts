@@ -7,6 +7,8 @@ type LiveSpace = {
   title: string;
   handle: string;
   hls: string;
+  description?: string;
+  categories?: string[];
   listeners?: number;
   builderScore?: number;
   indexedAt: number;
