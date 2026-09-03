@@ -42,7 +42,7 @@ export const GET: APIRoute = async ({ locals }) => {
   } | null;
   const now = Date.now();
   const spaces = (stored?.spaces || []).filter((space) =>
-    validStream(space.hls) && now - space.indexedAt < 22 * 60 * 1000
+    validStream(space.hls) && now - space.indexedAt < 60 * 60 * 1000
   );
   return json({ spaces, updatedAt: stored?.updatedAt || null });
 };

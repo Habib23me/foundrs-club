@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.10",
-    "astro": "^5.13.5"
+    "astro": "^5.13.5",
+    "hls.js": "^1.5.18"
   },
   "devDependencies": {
     "wrangler": "^4.33.1"
