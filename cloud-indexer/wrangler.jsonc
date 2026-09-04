@@ -4,6 +4,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-09-02",
   "triggers": { "crons": ["* * * * *"] },
+  "ai": { "binding": "AI" },
   "kv_namespaces": [
     { "binding": "SPACES_INDEX", "id": "e05427332a4a4517abf8223d72a3a10a" }
   ],
