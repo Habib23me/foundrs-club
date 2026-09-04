@@ -21,7 +21,7 @@ const loadState=async env=>{const row=await env.STATE_DB.prepare('SELECT state_j
 const saveState=(env,state)=>env.STATE_DB.prepare("UPDATE indexer_state SET state_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=1").bind(JSON.stringify(state)).run();
 const acquire=async(env,now)=>!!(await env.STATE_DB.prepare('UPDATE indexer_state SET lock_until=? WHERE id=1 AND lock_until<? RETURNING id').bind(now+55000,now).first());
 const RESOLVE_LIMIT=100;
-const X_SPACE_QUERIES=['AI','startup','founder','developer','technology','product','building','SaaS','software','business','design','maker'];
+const X_SPACE_QUERIES=['the','space','with','talk','live','show'];
 const X_QUERIES_PER_CYCLE=3;
 async function findLiveSpaces(env,query){if(!env.X_BEARER_TOKEN)throw new Error('X_BEARER_TOKEN is missing');const url=new URL('https://api.x.com/2/spaces/search');url.search=new URLSearchParams({query,state:'live',max_results:String(RESOLVE_LIMIT),'space.fields':'title,creator_id,participant_count,lang,state'});const response=await fetch(url,{headers:{authorization:`Bearer ${env.X_BEARER_TOKEN}`}});if(!response.ok)throw new Error(`X Spaces ${response.status}: ${await response.text()}`);const body=await response.json(),rows=body.data||[],ids=rows.filter(space=>space.state==='live'&&space.lang==='en'&&!NON_ENGLISH.test(space.title||'')).map(space=>space.id);return {query,returned:Number(body.meta?.result_count||rows.length),accepted:ids.length,ids};}
 const resolveInput=ids=>({enableSearch:false,enableSpaces:true,includeStreamUrl:true,includeRaw:true,spaceUrls:ids.slice(0,RESOLVE_LIMIT).map(id=>`https://x.com/i/spaces/${id}`),maxItems:Math.min(ids.length,RESOLVE_LIMIT),maxRetries:3});
