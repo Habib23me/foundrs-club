@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 const SEARCH_URL = 'https://connect.oriane.xyz/rest/contents/search';
-const CACHE_KEY = 'oriane-feed';
+const CACHE_KEY = 'oriane-feed-v2';
 // Oriane bills per returned row, so every visitor is served from this cache.
 const FRESH_MS = 60 * 60 * 1000;
 const LIMIT = 30;
@@ -44,17 +44,20 @@ const json = (value: unknown, init: ResponseInit = {}) => new Response(JSON.stri
   },
 });
 
+// Instagram is left out: its embeds only link out to instagram.com, they cannot play in the page.
+const PLATFORMS = ['youtube', 'tiktok'];
+
 const links = (item: OrianeResult) => {
   const id = encodeURIComponent(item.platformId || '');
   const handle = encodeURIComponent(item.profileHandle || '');
   if (!id) return null;
-  if (item.platform === 'instagram') {
-    return { url: `https://www.instagram.com/reel/${id}/`, embed: `https://www.instagram.com/reel/${id}/embed/` };
-  }
   if (item.platform === 'tiktok') {
-    return { url: `https://www.tiktok.com/@${handle}/video/${id}`, embed: `https://www.tiktok.com/embed/v2/${id}` };
+    return { url: `https://www.tiktok.com/@${handle}/video/${id}`, embed: `https://www.tiktok.com/player/v1/${id}?autoplay=1&loop=1&rel=0&description=0&music_info=0` };
   }
-  return { url: `https://www.youtube.com/watch?v=${id}`, embed: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1` };
+  if (item.platform === 'youtube') {
+    return { url: `https://www.youtube.com/watch?v=${id}`, embed: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&enablejsapi=1&rel=0` };
+  }
+  return null;
 };
 
 const search = async (apiKey: string) => {
@@ -66,6 +69,7 @@ const search = async (apiKey: string) => {
     body: JSON.stringify({
       operator: 'and',
       filters: {
+        platform: { includes: PLATFORMS },
         format: { includes: ['video'] },
         transcriptLanguage: { includes: ['en'] },
         publishedAt: { after },

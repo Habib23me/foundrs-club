@@ -68,23 +68,21 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, rgba(7, 7, 10, .35) 0, transparent 20%, transparent 38%, rgba(7, 7, 10, .78) 68%, rgba(7, 7, 10, .96) 100%);
 }
-.watching .scrim, .watching .play, .watching .caption, .watching .tags { display: none; }
+.watching .scrim, .watching .caption, .watching .tags { display: none; }
 .watching .media { bottom: 148px; top: 56px; }
 
-.play {
-  position: absolute; top: 44%; left: 50%; translate: -50% -50%;
-  width: 76px; height: 76px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3);
-  display: grid; place-items: center;
-  background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  transition: scale .15s ease;
+.sound {
+  position: absolute; top: 68px; left: 12px; height: 36px; padding: 0 12px; border-radius: 999px;
+  display: none; align-items: center; gap: 7px; border: 1px solid rgba(255, 255, 255, .22);
+  font-size: 12.5px; font-weight: 650;
+  background: rgba(7, 7, 10, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
-.play:active { scale: .94; }
-.play svg { width: 28px; height: 28px; margin-left: 4px; }
-.duration {
-  position: absolute; top: calc(44% + 54px); left: 50%; translate: -50% 0;
-  font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums;
-}
-.watching .duration { display: none; }
+.watching .sound { display: flex; }
+.sound svg { width: 17px; height: 17px; }
+.sound .on, .sound-on .sound .off { display: none; }
+.sound-on .sound .on { display: block; }
+.sound span::after { content: 'Tap for sound'; }
+.sound-on .sound span::after { content: 'Sound on'; }
 
 .info {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -190,6 +188,8 @@ const PLATFORM = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' 
 let items = [];
 let activeIndex = 0;
 let switchTimer;
+let soundOn = false;
+const played = new Set();
 
 const randomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const storedId = (storage, key) => {
@@ -206,10 +206,6 @@ const track = (event, spaceId = '') => fetch('/api/analytics', {
 
 const compact = (value) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0);
 const esc = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
-const clock = (seconds) => {
-  const total = Math.round(seconds || 0);
-  return total ? `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}` : '';
-};
 const ago = (iso) => {
   const hours = (Date.now() - new Date(iso).getTime()) / 36e5;
   if (!Number.isFinite(hours)) return '';
@@ -219,6 +215,8 @@ const ago = (iso) => {
 };
 
 const icons = {
+  muted: '<svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>',
+  volume: '<svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.3-9.2C1.4 7.300 3.600 4 7 4c2 0 3.700 1.100 5 3 1.300-1.900 3-3 5-3 3.400 0 5.600 3.300 4.300 6.800C19.500 15.400 12 20 12 20Z"/></svg>',
@@ -234,8 +232,7 @@ const template = (item, index) => {
     <div class="backdrop" style="background-image:url('${esc(item.thumbnail)}')"></div>
     <div class="media"><img src="${esc(item.thumbnail)}" alt="" loading="${index < 2 ? 'eager' : 'lazy'}"></div>
     <div class="scrim"></div>
-    <button class="play" aria-label="Play video from ${esc(item.name)}">${icons.play}</button>
-    <div class="duration">${clock(item.duration)}</div>
+    <button class="sound" aria-label="Toggle sound">${icons.muted}${icons.volume}<span></span></button>
     <aside class="rail">
       <div class="stat"><i>${icons.eye}</i><span>${compact(item.views)}</span></div>
       <div class="stat"><i>${icons.heart}</i><span>${compact(item.likes)}</span></div>
@@ -265,12 +262,31 @@ const stopVideo = (card) => {
   card.querySelector('.media').innerHTML = `<img src="${esc(item.thumbnail)}" alt="">`;
 };
 
+// Browsers only allow autoplay with sound after the visitor has tapped the page.
+const command = (card, muted) => {
+  const frame = card?.querySelector('iframe')?.contentWindow;
+  if (!frame) return;
+  const item = items[Number(card.dataset.index)];
+  if (item.platform === 'youtube') frame.postMessage(JSON.stringify({ event: 'command', func: muted ? 'mute' : 'unMute', args: [] }), '*');
+  else frame.postMessage({ type: muted ? 'mute' : 'unMute', value: undefined, 'x-tiktok-player': true }, '*');
+};
+
+const playVideo = (card) => {
+  if (!card || card.classList.contains('watching')) return;
+  const item = items[Number(card.dataset.index)];
+  const src = item.embed + (soundOn ? '' : item.platform === 'youtube' ? '&mute=1' : '&muted=1');
+  card.classList.add('watching');
+  card.querySelector('.media').innerHTML = `<iframe src="${esc(src)}" title="${esc(item.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  if (!played.has(item.id)) { played.add(item.id); track('play', item.id); }
+};
+
 const setActive = (index) => {
   if (index !== activeIndex) stopVideo(feed.children[activeIndex]);
   activeIndex = index;
   counter.querySelector('b').textContent = `${index + 1}/${items.length}`;
   prev.disabled = index === 0;
   next.disabled = index === items.length - 1;
+  playVideo(feed.children[index]);
 };
 
 const go = (index) => feed.children[Math.max(0, Math.min(items.length - 1, index))]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -280,10 +296,10 @@ feed.addEventListener('click', async (event) => {
   const card = event.target.closest?.('.card');
   if (!card) return;
   const item = items[Number(card.dataset.index)];
-  if (event.target.closest('.play')) {
-    card.classList.add('watching');
-    card.querySelector('.media').innerHTML = `<iframe src="${esc(item.embed)}" title="${esc(item.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-    track('play', item.id);
+  if (event.target.closest('.sound')) {
+    soundOn = !soundOn;
+    document.body.classList.toggle('sound-on', soundOn);
+    command(card, !soundOn);
   } else if (event.target.closest('.cta')) {
     track('join', item.id);
   } else if (event.target.closest('.share')) {
