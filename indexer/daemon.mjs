@@ -5,7 +5,7 @@ import { fetchLiveBuilderSpaces } from './apify-client.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cacheFile = join(here, '.spaces-cache.json');
-const feedUrl = process.env.FEED_URL || 'https://foundrs.club/api/spaces/feed';
+const feedUrl = process.env.FEED_URL || 'https://app.oriane.xyz/api/spaces/feed';
 const secret = process.env.INDEXER_SECRET || '';
 const intervalMs = Number(process.env.SCAN_INTERVAL_MS || 60000);
 if (!secret) throw new Error('INDEXER_SECRET is required.');
