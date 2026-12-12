@@ -3,21 +3,15 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 const SEARCH_URL = 'https://connect.oriane.xyz/rest/contents/search';
-const CACHE_KEY = 'oriane-feed-v3';
+const CACHE_KEY = 'oriane-feed-v4';
 // Oriane bills per returned row, so every visitor is served from this cache.
 const FRESH_MS = 60 * 60 * 1000;
 const LIMIT = 30;
 const MAX_ITEMS = 20;
-// A video is founder content when its caption is tagged that way and the speaker talks like a founder.
-const CAPTION_TERMS = [
-  'startup', 'startups', 'founder', 'founders', 'cofounder', 'saas', 'building in public', 'buildinpublic',
-  'bootstrapped', 'entrepreneur',
-];
-const SPOKEN_PHRASES = [
-  'my startup', 'our startup', 'startup founder', 'as a founder', 'building in public', 'product market fit',
-  'first customers', 'first customer', 'paying customers', 'raised a seed', 'y combinator', 'bootstrapped',
-  'i started the company', 'i started my company', 'my co-founder', 'my cofounder', 'started my business',
-  'our investors',
+// The whole search: recent videos whose caption mentions one of these. Edit this list to change the feed.
+const KEYWORDS = [
+  'tech founder', 'startup founder', 'tech entrepreneur', 'tech startup', 'saas founder', 'ai startup',
+  'my startup', 'building in public',
 ];
 
 type OrianeResult = {
@@ -78,10 +72,8 @@ const search = async (apiKey: string) => {
       filters: {
         platform: { includes: PLATFORMS },
         format: { includes: ['video'] },
-        transcriptLanguage: { includes: ['en'] },
         publishedAt: { after },
-        caption: { includesExactly: { values: CAPTION_TERMS, operator: 'or' } },
-        transcript: { includesExactly: { values: SPOKEN_PHRASES, operator: 'or' } },
+        caption: { includesExactly: { values: KEYWORDS, operator: 'or' } },
       },
     }),
   });
