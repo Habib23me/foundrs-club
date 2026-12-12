@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 const SEARCH_URL = 'https://connect.oriane.xyz/rest/contents/search';
-const CACHE_KEY = 'oriane-feed-v4';
+const CACHE_KEY = 'oriane-feed-v5';
 // Oriane bills per returned row, so every visitor is served from this cache.
 const FRESH_MS = 60 * 60 * 1000;
 const LIMIT = 30;
@@ -45,8 +45,8 @@ const json = (value: unknown, init: ResponseInit = {}) => new Response(JSON.stri
   },
 });
 
-// Instagram is left out: its embeds only link out to instagram.com, they cannot play in the page.
-const PLATFORMS = ['youtube', 'tiktok'];
+// Short vertical videos only. Instagram Reels are left out: their embeds only link out to instagram.com.
+const TYPES = [{ platform: 'youtube', type: 'short' }, { platform: 'tiktok', type: 'video' }];
 
 const links = (item: OrianeResult) => {
   const id = encodeURIComponent(item.platformId || '');
@@ -70,8 +70,7 @@ const search = async (apiKey: string) => {
     body: JSON.stringify({
       operator: 'and',
       filters: {
-        platform: { includes: PLATFORMS },
-        format: { includes: ['video'] },
+        platformType: { includes: TYPES },
         publishedAt: { after },
         caption: { includesExactly: { values: KEYWORDS, operator: 'or' } },
       },
