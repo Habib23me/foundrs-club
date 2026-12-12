@@ -37,14 +37,6 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 }
 .brand { font-size: 16px; font-weight: 800; letter-spacing: -.03em; }
 .brand span { color: var(--accent); }
-.chip {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  font-size: 12px; font-weight: 650; color: var(--muted);
-}
-.chip b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: #ff4d78; box-shadow: 0 0 10px #ff4d78; }
 
 #feed {
   height: 100svh; overflow-y: auto; scroll-snap-type: y mandatory;
@@ -163,7 +155,6 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 <body>
 <header class="top">
   <div class="brand">foundrs<span>.club</span></div>
-  <div class="chip" id="counter" hidden><span class="dot"></span>Trending <b></b></div>
 </header>
 <main id="feed" aria-live="polite">
   <section class="skeleton" aria-label="Loading feed">
@@ -180,7 +171,6 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 </nav>
 <script>
 const feed = document.querySelector('#feed');
-const counter = document.querySelector('#counter');
 const prev = document.querySelector('#prev');
 const next = document.querySelector('#next');
 const sharedId = new URLSearchParams(location.search).get('v');
@@ -251,7 +241,6 @@ const template = (item, index) => {
 };
 
 const state = (heading, body, retry = false) => {
-  counter.hidden = true;
   feed.innerHTML = `<section class="state"><div><h1>${heading}</h1><p>${body}</p>${retry ? '<button id="retry">Try again</button>' : ''}</div></section>`;
 };
 
@@ -283,7 +272,6 @@ const playVideo = (card) => {
 const setActive = (index) => {
   if (index !== activeIndex) stopVideo(feed.children[activeIndex]);
   activeIndex = index;
-  counter.querySelector('b').textContent = `${index + 1}/${items.length}`;
   prev.disabled = index === 0;
   next.disabled = index === items.length - 1;
   playVideo(feed.children[index]);
@@ -349,7 +337,6 @@ const load = async () => {
     items = Array.isArray(data.items) ? data.items : [];
     if (!items.length) return state('Nothing trending yet.', 'New founder videos are indexed through the day. Check back soon.');
     feed.innerHTML = items.map(template).join('');
-    counter.hidden = false;
     const requested = sharedId ? items.findIndex((item) => item.id === sharedId) : -1;
     activeIndex = -1;
     setActive(Math.max(0, requested));
