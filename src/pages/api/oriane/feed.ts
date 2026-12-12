@@ -3,14 +3,21 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 const SEARCH_URL = 'https://connect.oriane.xyz/rest/contents/search';
-const CACHE_KEY = 'oriane-feed-v2';
+const CACHE_KEY = 'oriane-feed-v3';
 // Oriane bills per returned row, so every visitor is served from this cache.
 const FRESH_MS = 60 * 60 * 1000;
 const LIMIT = 30;
 const MAX_ITEMS = 20;
-const PHRASES = [
-  'my startup', 'our startup', 'startup founder', 'building in public', 'product market fit',
-  'indie hacker', 'bootstrapped', 'first paying customer', 'raised a seed round', 'y combinator',
+// A video is founder content when its caption is tagged that way and the speaker talks like a founder.
+const CAPTION_TERMS = [
+  'startup', 'startups', 'founder', 'founders', 'cofounder', 'saas', 'building in public', 'buildinpublic',
+  'bootstrapped', 'entrepreneur',
+];
+const SPOKEN_PHRASES = [
+  'my startup', 'our startup', 'startup founder', 'as a founder', 'building in public', 'product market fit',
+  'first customers', 'first customer', 'paying customers', 'raised a seed', 'y combinator', 'bootstrapped',
+  'i started the company', 'i started my company', 'my co-founder', 'my cofounder', 'started my business',
+  'our investors',
 ];
 
 type OrianeResult = {
@@ -61,7 +68,7 @@ const links = (item: OrianeResult) => {
 };
 
 const search = async (apiKey: string) => {
-  const after = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const after = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const params = new URLSearchParams({ projection: 'basic', limit: String(LIMIT), sort: 'viewsCount:desc' });
   const response = await fetch(`${SEARCH_URL}?${params}`, {
     method: 'POST',
@@ -73,7 +80,8 @@ const search = async (apiKey: string) => {
         format: { includes: ['video'] },
         transcriptLanguage: { includes: ['en'] },
         publishedAt: { after },
-        transcript: { includesExactly: { values: PHRASES, operator: 'or' } },
+        caption: { includesExactly: { values: CAPTION_TERMS, operator: 'or' } },
+        transcript: { includesExactly: { values: SPOKEN_PHRASES, operator: 'or' } },
       },
     }),
   });

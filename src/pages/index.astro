@@ -70,6 +70,10 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   background: rgba(7, 7, 10, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .watching .sound { display: flex; }
+/* Sits over the muted player so the first tap anywhere turns sound on. */
+.unmute { position: absolute; inset: 56px 0 148px; display: none; background: none; border: 0; }
+.watching .unmute { display: block; }
+.sound-on .unmute { display: none; }
 .sound svg { width: 17px; height: 17px; }
 .sound .on, .sound-on .sound .off { display: none; }
 .sound-on .sound .on { display: block; }
@@ -220,6 +224,7 @@ const template = (item, index) => {
     <div class="backdrop" style="background-image:url('${esc(item.thumbnail)}')"></div>
     <div class="media"><img src="${esc(item.thumbnail)}" alt="" loading="${index < 2 ? 'eager' : 'lazy'}"></div>
     <div class="scrim"></div>
+    <button class="unmute" aria-label="Turn sound on"></button>
     <button class="sound" aria-label="Toggle sound">${icons.muted}${icons.volume}<span></span></button>
     <aside class="rail">
       <button class="stat share" aria-label="Share this video"><i>${icons.share}</i><span>Share</span></button>
@@ -280,7 +285,7 @@ feed.addEventListener('click', async (event) => {
   const card = event.target.closest?.('.card');
   if (!card) return;
   const item = items[Number(card.dataset.index)];
-  if (event.target.closest('.sound')) {
+  if (event.target.closest('.sound, .unmute')) {
     soundOn = !soundOn;
     document.body.classList.toggle('sound-on', soundOn);
     command(card, !soundOn);
