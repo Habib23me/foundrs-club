@@ -8,3 +8,4 @@ indexer/.env
 indexer/.x-chrome-profile/
 indexer/.spaces-cache.json
 indexer/logs/
+.dev.vars
